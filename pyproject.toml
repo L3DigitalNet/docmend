@@ -113,4 +113,4 @@ extraPaths = ["src"]
 minversion = "9.0"
 testpaths = ["tests"]
 addopts = ["-ra", "--strict-markers", "--strict-config"]
-markers = []
+markers = ["performance: performance-sensitive tests the managed gate deselects"]
