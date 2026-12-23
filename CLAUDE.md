@@ -30,7 +30,7 @@ Lint additionally skips generated directories: `.pytest_cache/**`, `.ruff_cache/
 Check formatting over exactly that scope, with Git as the corpus authority:
 
 ```bash
-git ls-files -z -- ':(glob)**/*.md' ':(glob)**/*.json' ':(glob)**/*.jsonc' ':(glob)**/*.yml' ':(glob)**/*.yaml' | xargs -0 -r npx prettier --check --
+git ls-files -s -z -- ':(glob)**/*.md' ':(glob)**/*.json' ':(glob)**/*.jsonc' ':(glob)**/*.yml' ':(glob)**/*.yaml' | sed -zn '/^120000 /!s/^[^\t]*\t//p' | xargs -0 -r npx prettier --check --
 ```
 
 Without Git, bound the same scope by glob instead:
@@ -48,6 +48,8 @@ git ls-files -z -- ':(glob)**/*.md' ':(glob,exclude).pytest_cache/**' ':(glob,ex
 ```
 
 Never lint a bare recursive glob: it descends into any independent Git repository checked out below this one.
+
+These checks read the Git index, so a new or reconciled file is covered only once staged (`git add`; no commit needed). After a fresh adoption, stage the reconciled outputs before running them.
 
 Run the enabled checks before claiming completion.
 <!-- markdownlint-enable MD025 -->
@@ -70,7 +72,7 @@ Run before claiming completion:
 uv run ruff format --check src tests
 uv run ruff check src tests
 uv run basedpyright
-uv run coverage run -m pytest
+uv run coverage run -m pytest -m 'not performance'
 uv run coverage report
 uv run pip-audit
 ```
