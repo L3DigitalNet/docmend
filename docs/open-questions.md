@@ -30,7 +30,7 @@ Both questions below come from the 2026-07-19 project review, which called them 
 **Priority:** P2 decision  
 **Owner:** owner  
 **Needed by:** the staged real-library rollout  
-**Spec references:** `docs/specs/docmend.md` FR-016; `adr-0011-frontmatter-optional-minimal-split`
+**Spec references:** `docs/specs/docmend.md` FR-016, §21 OQ-042; `adr-0011-frontmatter-optional-minimal-split`
 
 What should `verify` do with a Markdown document that starts with a `---` line and has a later `---` or `...` line, when the text between them is not a YAML mapping?
 
@@ -48,7 +48,7 @@ What should `verify` do with a Markdown document that starts with a `---` line a
 **Priority:** P2 decision  
 **Owner:** owner  
 **Needed by:** no deadline  
-**Spec references:** `docs/specs/docmend.md` §17.2; RQ-040
+**Spec references:** `docs/specs/docmend.md` §17.2, §21 OQ-043; RQ-040
 
 May a scale qualification run be marked `failed` for exceeding the memory limits when its host does not match the reference environment?
 

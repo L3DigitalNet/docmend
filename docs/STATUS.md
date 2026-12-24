@@ -5,7 +5,7 @@
 - docmend v2.0.2 is released with the complete scan, plan, apply, restore, resume, and verify pipeline.
 - 2.0.2 is a maintenance release: the Project Standards v5.3.1 tooling migration and the 2026-07-21 simplification refactors.
 - 2.0.1 fixed the 26 findings of the 2026-07-19 review, none Critical or High; that report is only in Git history, before `457a1fa`.
-- SPEC-VHHB revision 0.46 and ADRs 0001-0024 govern landed post-v1 changes.
+- SPEC-VHHB revision 0.47 and ADRs 0001-0024 govern landed post-v1 changes.
 - ADR-0024 establishes a neutral Go tooling lane alongside Python; it does not authorize a migration or language preference.
 - ADR-0023 supersedes ADR-0001 and adopts Markdown Frontmatter validation for ADR metadata only.
 - Product-output and Project Spec frontmatter remain under their independent schemas.
