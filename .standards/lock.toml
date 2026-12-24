@@ -3,7 +3,7 @@ schema_version = "1.1"
 catalog = "5"
 release = "5.31.0"
 catalog_digest = "sha256:d4e34c6937756a8515ee30ecf7f7a7b5af13e49c06584b7fba1e8adea34396d8"
-config_digest = "sha256:189c66557891d871fb8bde0366bd2d899663731f7d7bff57e80747ff43ea02c9"
+config_digest = "sha256:a719bd28785740735c8e232ee5ed6b6a8703b12cc4e38b9228f940ce4d6f9b3b"
 
 [standards.adr]
 requested = "latest"
@@ -958,54 +958,6 @@ created_container = false
 
 [[artifacts]]
 path = "AGENTS.md"
-adapter = "markdown-block"
-scope = "block:python-tooling"
-owners = ["python-tooling"]
-versions = { python-tooling = "1.19" }
-provenance = "provider"
-policy = "managed"
-semantic_digest = "sha256:3556ffe1baba8ac731678fdbf5b83e883fc958d8d1c5d35a765330a5af30f9e8"
-content_digest = "sha256:3556ffe1baba8ac731678fdbf5b83e883fc958d8d1c5d35a765330a5af30f9e8"
-created_container = false
-
-[[artifacts]]
-path = "CLAUDE.md"
-adapter = "markdown-block"
-scope = "block:agent-handoff"
-owners = ["agent-handoff"]
-versions = { agent-handoff = "1.19" }
-provenance = "provider"
-policy = "managed"
-semantic_digest = "sha256:632f927e3f1b4e9b02ab5d86cfbd4d802fe8079db8bfd77f42a63a92fbdb095d"
-content_digest = "sha256:632f927e3f1b4e9b02ab5d86cfbd4d802fe8079db8bfd77f42a63a92fbdb095d"
-created_container = false
-
-[[artifacts]]
-path = "CLAUDE.md"
-adapter = "markdown-block"
-scope = "block:markdown-frontmatter"
-owners = ["markdown-frontmatter"]
-versions = { markdown-frontmatter = "1.16" }
-provenance = "source"
-policy = "managed"
-semantic_digest = "sha256:85c26d5754482ad87cbeae3b97426ea88ce5d01b2098626bcdbf8103e009ee80"
-content_digest = "sha256:85c26d5754482ad87cbeae3b97426ea88ce5d01b2098626bcdbf8103e009ee80"
-created_container = false
-
-[[artifacts]]
-path = "CLAUDE.md"
-adapter = "markdown-block"
-scope = "block:markdown-tooling"
-owners = ["markdown-tooling"]
-versions = { markdown-tooling = "1.17" }
-provenance = "provider"
-policy = "managed"
-semantic_digest = "sha256:bd2b17e57734c0e20dd243da6ca957b036c9bbfbd8fa0f2354b5281212409f6e"
-content_digest = "sha256:bd2b17e57734c0e20dd243da6ca957b036c9bbfbd8fa0f2354b5281212409f6e"
-created_container = false
-
-[[artifacts]]
-path = "CLAUDE.md"
 adapter = "markdown-block"
 scope = "block:python-tooling"
 owners = ["python-tooling"]
