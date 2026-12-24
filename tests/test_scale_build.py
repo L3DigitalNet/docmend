@@ -137,7 +137,13 @@ def test_inspect_candidate_source__rejects_unborn_repository(tmp_path: Path) -> 
     ("old", "new", "message"),
     [
         ('name = "docmend"', 'name = "other"', "package"),
-        ('requires = ["uv_build==0.11.6"]', 'requires = ["uv_build>=0.11"]', "exact"),
+        ('requires = ["uv_build==0.11.6"]', 'requires = ["uv_build>=0.12,<1.0"]', "admits"),
+        ('requires = ["uv_build==0.11.6"]', 'requires = ["uv_build>=0.11,<0.11.6"]', "admits"),
+        ('requires = ["uv_build==0.11.6"]', 'requires = ["uv_build==0.11.7"]', "admits"),
+        ('requires = ["uv_build==0.11.6"]', 'requires = ["uv_build~=0.11.6"]', "admits"),
+        ('requires = ["uv_build==0.11.6"]', 'requires = ["uv_build"]', "admits"),
+        ('requires = ["uv_build==0.11.6"]', 'requires = ["==0.11.6"]', "admits"),
+        ('requires = ["uv_build==0.11.6"]', 'requires = ["uv_build==0.11.6", "x"]', "admits"),
         ('build-backend = "uv_build"', 'build-backend = "setuptools.build_meta"', "backend"),
     ],
 )
@@ -151,6 +157,41 @@ def test_inspect_candidate_source__rejects_wrong_package_or_backend_contract(
 
     with pytest.raises(BuildContractError, match=message):
         inspect_candidate_source(candidate_repository)
+
+
+def _commit_pyproject(repository: Path, content: str) -> None:
+    (repository / "pyproject.toml").write_text(content, encoding="utf-8")
+    _git(repository, "add", "pyproject.toml")
+    _git(repository, "commit", "-qm", "change build requirement")
+
+
+@pytest.mark.parametrize(
+    "requirement",
+    ["uv_build>=0.11,<1.0", "uv_build>=0.11.6,<0.12", "uv_build >=0.11, <1.0"],
+)
+def test_inspect_candidate_source__accepts_backend_range_that_admits_the_pin(
+    candidate_repository: Path, requirement: str
+) -> None:
+    pyproject = (candidate_repository / "pyproject.toml").read_text(encoding="utf-8")
+    _commit_pyproject(candidate_repository, pyproject.replace("uv_build==0.11.6", requirement))
+
+    source = inspect_candidate_source(candidate_repository, commands=FakeBuildCommands())
+
+    assert source.build_backend_version == "0.11.6"
+
+
+def test_inspect_candidate_source__accepts_this_repositorys_own_pyproject(
+    candidate_repository: Path,
+) -> None:
+    # The Project Standards control plane owns [build-system] here and widened it
+    # once without any gate noticing: the synthetic fixtures kept the old text and
+    # the weekly qualification refused every candidate from then on.
+    own = Path(__file__).resolve().parents[1] / "pyproject.toml"
+    _commit_pyproject(candidate_repository, own.read_text(encoding="utf-8"))
+
+    source = inspect_candidate_source(candidate_repository, commands=FakeBuildCommands())
+
+    assert source.build_backend == "uv_build"
 
 
 def test_recheck_candidate_source__rejects_changed_head(
@@ -189,6 +230,7 @@ class FakeBuildCommands:
         self.executable_mode = 0o700
         self.venv_spawn_error = False
         self.installer_inputs: list[bytes] = []
+        self.build_constraints: bytes | None = None
         self.passed_fds: list[tuple[int, ...]] = []
 
     def run(
@@ -216,6 +258,8 @@ class FakeBuildCommands:
         if command[:3] == ("uv", "--no-config", "build"):
             wheel_dir = Path(command[command.index("--out-dir") + 1])
             self.build_source = Path(command[-1])
+            constraints = Path(command[command.index("--build-constraints") + 1])
+            self.build_constraints = constraints.read_bytes()
             if self.uv_wheel_gitignore:
                 (wheel_dir / ".gitignore").write_text("*\n", encoding="utf-8")
             for index in range(self.wheel_count):
@@ -392,7 +436,10 @@ def test_prepare_candidate__builds_archived_head_and_runs_exact_install_contract
     assert workspace.stat().st_mode & 0o777 == 0o700
 
     commands = [call for call, _cwd, _environment in fake_commands.calls]
-    assert (
+    build = next(command for command in commands if "--wheel" in command)
+    constraints = build.index("--build-constraints")
+    assert build[constraints + 1].startswith("/proc/self/fd/")
+    assert build[:constraints] + build[constraints + 2 :] == (
         "uv",
         "--no-config",
         "build",
@@ -402,7 +449,8 @@ def test_prepare_candidate__builds_archived_head_and_runs_exact_install_contract
         "--out-dir",
         str(workspace / "wheel"),
         str(candidate.source_snapshot),
-    ) in commands
+    )
+    assert fake_commands.build_constraints == b"uv_build==0.11.6\n"
     assert (
         "uv",
         "--no-config",
@@ -461,7 +509,7 @@ def test_prepare_candidate__builds_archived_head_and_runs_exact_install_contract
         (workspace / "runtime-requirements.txt").read_bytes(),
         (f"docmend @ {candidate.wheel.as_uri()} --hash={candidate.wheel_sha256}\n").encode("ascii"),
     ]
-    assert sum(bool(descriptors) for descriptors in fake_commands.passed_fds) == 2
+    assert sum(bool(descriptors) for descriptors in fake_commands.passed_fds) == 3
     assert (
         "uv",
         "--no-config",
