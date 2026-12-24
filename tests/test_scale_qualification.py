@@ -6,7 +6,7 @@ from collections.abc import Callable, Iterable, Mapping, Sequence
 from dataclasses import replace
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
-from types import MappingProxyType
+from types import MappingProxyType, SimpleNamespace
 from typing import Literal, cast
 
 import pytest
@@ -1666,10 +1666,9 @@ def test_real_execution_seam__build_failure_kind_not_message_selects_reason(
     assert result.reasons == (expected_reason,)
 
 
-def test_real_execution_seam__threshold_and_release_runtime_reasons(
-    invocation_paths: dict[str, Path], monkeypatch: pytest.MonkeyPatch
-) -> None:
-    request = replace(_request(invocation_paths, diagnostic=True), tier="release")
+def _force_failing_thresholds(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Make every threshold evaluation report an exceeded memory limit."""
+
     limits = ThresholdSet(
         absolute_peak_rss_bytes=1,
         slope_bytes_per_file=0,
@@ -1699,6 +1698,13 @@ def test_real_execution_seam__threshold_and_release_runtime_reasons(
         "docmend.scale_qualification.evaluate_thresholds",
         fixed_verdict,
     )
+
+
+def test_real_execution_seam__threshold_and_release_runtime_reasons(
+    invocation_paths: dict[str, Path], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    request = replace(_request(invocation_paths, diagnostic=True), tier="release")
+    _force_failing_thresholds(monkeypatch)
     runtime = FakeCandidateRuntime()
     runtime.stage_elapsed = 12_000.0
 
@@ -1714,6 +1720,36 @@ def test_real_execution_seam__threshold_and_release_runtime_reasons(
     assert result.workflow_runtime is not None
     assert not result.workflow_runtime.passed
     assert "runtime-limit-exceeded" in result.reasons
+
+
+def test_qualify__scheduled_diagnostic_fails_on_memory_limits_despite_reference_mismatch(
+    invocation_paths: dict[str, Path], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """RQ-043: the weekly hosted run never matches the reference machine, and an
+    exceeded memory limit must still turn it red instead of `diagnostic`."""
+
+    class Services(_LifecycleServices):
+        def load_threshold(self, path: Path, reference_sha256: str) -> ThresholdContext:
+            del path, reference_sha256
+            return cast("ThresholdContext", SimpleNamespace(baseline_sha256=SHA_C))
+
+    _force_failing_thresholds(monkeypatch)
+    runtime = FakeCandidateRuntime()
+    runtime.reference_match = False
+    request = replace(
+        _request(invocation_paths, diagnostic=True),
+        tier="scheduled",
+        thresholds=invocation_paths["reference"].with_name("thresholds.json"),
+    )
+
+    outcome = qualify(request, services=Services(FakeBuilder(), runtime))
+
+    assert outcome.evidence.preflight is not None
+    assert not outcome.evidence.preflight.reference_environment_match
+    assert outcome.evidence.status == "failed"
+    assert outcome.evidence.outcome_reason == "threshold-exceeded"
+    assert outcome.evidence_published
+    assert outcome.exit_code == 1
 
 
 @pytest.mark.parametrize(
