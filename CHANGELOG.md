@@ -2,6 +2,17 @@
 
 All notable changes to docmend are recorded here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Fixed
+
+- Scale qualification accepts a `uv_build` range in `pyproject.toml` that admits the qualified version and still builds with exactly that version. The weekly hosted diagnostic had refused every candidate since the 2.0.2 tooling migration widened the requirement.
+- Scale qualification states the reason for every nonzero exit on stderr.
+
+### Changed
+
+- Diagnostic scale runs record an unmet 16 GiB RAM minimum and continue; binding runs still stop.
+
 ## [2.0.2] - 2026-07-22
 
 Maintenance release: repository tooling migration and internal simplifications. No CLI, configuration, schema, artifact, or behavior changes.
