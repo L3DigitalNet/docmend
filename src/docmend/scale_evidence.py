@@ -662,12 +662,13 @@ class ScaleEvidence(_StrictModel):
                 not self.preflight.filesystems
                 or not all(item.passed for item in self.preflight.filesystems)
                 or not self.preflight.capacity_margin_met
-                or not self.preflight.ram_requirement_met
             ):
-                raise ValueError(
-                    "reference-mismatch diagnostics require all non-reference preflight checks"
-                )
-            if self.preflight.reference_environment_match and self.preflight.binding_filesystem:
+                raise ValueError("reference-mismatch diagnostics require sufficient disk capacity")
+            if (
+                self.preflight.reference_environment_match
+                and self.preflight.binding_filesystem
+                and self.preflight.ram_requirement_met
+            ):
                 raise ValueError(
                     "reference-mismatch diagnostics require an actual reference mismatch"
                 )
@@ -839,12 +840,13 @@ class ScaleEvidence(_StrictModel):
                 not self.preflight.filesystems
                 or not all(item.passed for item in self.preflight.filesystems)
                 or not self.preflight.capacity_margin_met
-                or not self.preflight.ram_requirement_met
             ):
-                raise ValueError(
-                    "reference-mismatch diagnostics require all non-reference preflight checks"
-                )
-            if self.preflight.reference_environment_match and self.preflight.binding_filesystem:
+                raise ValueError("reference-mismatch diagnostics require sufficient disk capacity")
+            if (
+                self.preflight.reference_environment_match
+                and self.preflight.binding_filesystem
+                and self.preflight.ram_requirement_met
+            ):
                 raise ValueError(
                     "reference-mismatch diagnostics require an actual reference mismatch"
                 )

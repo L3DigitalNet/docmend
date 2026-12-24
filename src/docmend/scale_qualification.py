@@ -1052,6 +1052,30 @@ def _file_size_case_evidence(
     )
 
 
+def _preflight_reasons(preflight: PreflightEvidence, *, diagnostic: bool) -> list[OutcomeReason]:
+    """Decide from recorded preflight facts whether a run may start, and how it counts.
+
+    Missing disk capacity stops every run. The RAM minimum qualifies a host for
+    binding evidence, so it stops a binding run; a diagnostic run continues and
+    reports the host as outside the reference class, as it does for tmpfs.
+    """
+
+    disk_ok = (
+        bool(preflight.filesystems)
+        and all(item.passed for item in preflight.filesystems)
+        and preflight.capacity_margin_met
+    )
+    if not disk_ok or not (preflight.ram_requirement_met or diagnostic):
+        return ["capacity-insufficient"]
+    if (
+        preflight.reference_environment_match
+        and preflight.binding_filesystem
+        and preflight.ram_requirement_met
+    ):
+        return []
+    return ["reference-mismatch"]
+
+
 @dataclass(frozen=True, slots=True)
 class DefaultCandidateRuntime:
     """Real Linux resource, supervisor, artifact, and reconciliation service."""
@@ -1130,21 +1154,13 @@ class DefaultCandidateRuntime:
                 )
             )
         preflight = build_preflight_evidence(capacity, comparison)
-        reasons: list[OutcomeReason] = []
-        capacity_ok = (
-            bool(preflight.filesystems)
-            and all(item.passed for item in preflight.filesystems)
-            and preflight.capacity_margin_met
-            and preflight.ram_requirement_met
-        )
-        if not capacity_ok:
+        reasons = _preflight_reasons(preflight, diagnostic=request.diagnostic)
+        if "capacity-insufficient" in reasons:
             return FileSizeRunResult(
                 preflight=preflight,
                 cases=tuple(_pending_file_size_case(recipe) for recipe in recipes),
                 reasons=("capacity-insufficient",),
             )
-        if not preflight.reference_environment_match or not preflight.binding_filesystem:
-            reasons.append("reference-mismatch")
 
         case_evidence: list[FileSizeCaseEvidence] = []
 
@@ -1988,17 +2004,9 @@ def _run_candidate_pipeline(
         raise ExecutionInterrupted(finish()) from exc
     if not workspace_is_current():
         return finish()
-    capacity_ok = (
-        bool(preflight.filesystems)
-        and all(item.passed for item in preflight.filesystems)
-        and preflight.capacity_margin_met
-        and preflight.ram_requirement_met
-    )
-    if not capacity_ok:
-        reasons.append("capacity-insufficient")
+    reasons.extend(_preflight_reasons(preflight, diagnostic=request.diagnostic))
+    if "capacity-insufficient" in reasons:
         return finish()
-    if not preflight.reference_environment_match or not preflight.binding_filesystem:
-        reasons.append("reference-mismatch")
 
     try:
         materialized = runtime.materialize(
@@ -2737,14 +2745,28 @@ def capture_reference(
 
 
 def main(argv: Sequence[str] | None = None) -> int:
-    """CLI entry point with the qualification exit taxonomy."""
+    """CLI entry point with the qualification exit taxonomy.
+
+    Every nonzero qualification exit states its reason on stderr. A refusal
+    before provenance is fixed publishes no evidence, so stderr is its only trace.
+    """
 
     try:
         request = parse_args(argv)
         if isinstance(request, ReferenceCaptureRequest):
             return capture_reference(request)
-        return qualify(request).exit_code
-    except QualificationHarnessError:
+        outcome = qualify(request)
+    except QualificationHarnessError as exc:
+        print(f"qualification harness error: {exc}", file=sys.stderr)
         return 1
-    except QualificationInputError:
+    except QualificationInputError as exc:
+        print(f"qualification refused: {exc}", file=sys.stderr)
         return 2
+    if outcome.exit_code != 0:
+        evidence = outcome.evidence
+        published = "" if outcome.evidence_published else " (evidence not published)"
+        print(
+            f"qualification {evidence.status}: {evidence.outcome_reason}{published}",
+            file=sys.stderr,
+        )
+    return outcome.exit_code

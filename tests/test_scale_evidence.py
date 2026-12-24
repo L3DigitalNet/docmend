@@ -482,6 +482,38 @@ class TestPublicContract:
         raw["preflight"] = nonbinding_preflight.model_dump(mode="json")
         validate_qualification_document("scale-evidence", raw)
 
+    @pytest.mark.parametrize("reference_matches", [True, False])
+    def test_reference_mismatch__records_an_unmet_ram_requirement(
+        self, reference_matches: bool
+    ) -> None:
+        low_ram = PreflightEvidence(
+            filesystems=(_capacity(),),
+            capacity_margin_met=True,
+            reference_environment_match=reference_matches,
+            binding_filesystem=reference_matches,
+            ram_requirement_met=False,
+            passed=False,
+        )
+        document = scale_evidence(status="diagnostic").model_dump()
+        document["outcome_reason"] = "reference-mismatch"
+        document["preflight"] = low_ram
+        assert ScaleEvidence.model_validate(document).status == "diagnostic"
+
+        raw = scale_evidence(status="diagnostic").model_dump(mode="json")
+        raw["outcome_reason"] = "reference-mismatch"
+        raw["preflight"] = low_ram.model_dump(mode="json")
+        validate_qualification_document("scale-evidence", raw)
+
+    def test_unmet_ram_requirement__can_never_be_passing_evidence(self) -> None:
+        raw = scale_evidence().model_dump(mode="json")
+        preflight = cast("dict[str, object]", raw["preflight"])
+        preflight.update(ram_requirement_met=False, passed=False)
+
+        with pytest.raises(ScaleEvidenceError, match="preflight"):
+            validate_qualification_document("scale-evidence", raw)
+        with pytest.raises(ValidationError, match="passing preflight"):
+            ScaleEvidence.model_validate_json(json.dumps(raw))
+
     def test_diagnostic_schema__reconciles_reason_with_reference_preflight(self) -> None:
         explicit = scale_evidence(status="diagnostic").model_dump(mode="json")
         explicit_preflight = cast("dict[str, object]", explicit["preflight"])

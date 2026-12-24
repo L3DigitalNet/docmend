@@ -814,6 +814,39 @@ def test_file_size_stage_commands__one_mib_real_subprocess_pipeline(
         assert backup_paths == set()
 
 
+@pytest.mark.parametrize(
+    ("diagnostic", "reason"),
+    [(True, "reference-mismatch"), (False, "capacity-insufficient")],
+)
+def test_default_file_size_runtime__low_ram_stops_only_a_binding_matrix(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, diagnostic: bool, reason: str
+) -> None:
+    monkeypatch.setattr("docmend.scale_resources.MIN_BINDING_RAM_BYTES", 2**62)
+    workspace = tmp_path / "workspace"
+    workspace.mkdir()
+    request = QualificationRequest(
+        tier="file-size",
+        diagnostic=diagnostic,
+        count=0,
+        repository=tmp_path / "repository",
+        workspace=workspace,
+        reference_environment=tmp_path / "reference.json",
+        thresholds=None,
+        evidence_out=tmp_path / "evidence.json",
+        accept_to=None,
+        python_executable=Path(sys.executable),
+    )
+    candidate = cast("CandidateBuild", SimpleNamespace(require_current_identity=lambda: None))
+
+    result = DefaultCandidateRuntime().run_file_size_matrix(
+        request, candidate, observe_reference_environment(workspace).environment, ()
+    )
+
+    assert result.preflight is not None
+    assert not result.preflight.ram_requirement_met
+    assert result.reasons == (reason,)
+
+
 def test_default_file_size_runtime__dispatches_four_fresh_measured_children(
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
