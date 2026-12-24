@@ -79,6 +79,13 @@ class TestValidate:
     def test_no_frontmatter__legal(self) -> None:
         assert validate_frontmatter("plain body\n") is None
 
+    def test_text_between_leading_dividers__reported(self) -> None:
+        """RQ-042: a leading `---` pair is a frontmatter block even when it only
+        encloses ordinary text, so damaged frontmatter never passes silently."""
+        detail = validate_frontmatter("---\nChapter one begins here.\n---\nAnd goes on.\n")
+        assert detail is not None
+        assert "not a YAML mapping" in detail
+
     def test_minimal_skeleton__valid(self) -> None:
         assert validate_frontmatter(_doc(MINIMAL_SKELETON)) is None
 

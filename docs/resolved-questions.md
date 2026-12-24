@@ -40,6 +40,8 @@
     - [RQ-039 — qualification resource-preflight semantics](#rq-039--qualification-resource-preflight-semantics)
     - [RQ-040 — streamed corpus and stage-supervisor contract](#rq-040--streamed-corpus-and-stage-supervisor-contract)
     - [RQ-041 — qualification orchestration completion contract](#rq-041--qualification-orchestration-completion-contract)
+    - [RQ-042 — a leading `---` pair stays strict until the rollout's first pass](#rq-042--a-leading-----pair-stays-strict-until-the-rollouts-first-pass)
+    - [RQ-043 — memory limits may fail a run on any host](#rq-043--memory-limits-may-fail-a-run-on-any-host)
   - [How to use this document](#how-to-use-this-document)
 
 ## Resolved questions
@@ -430,6 +432,32 @@ Reference storage classification is derived conservatively; cache class is warm.
 Revision 0.43 amends the private-output coefficient after the first clean-HEAD 1M attempt completed every stage but produced 2,100,046 bytes of deterministic verify stdout, 2,894 bytes above the fixed 2 MiB ceiling. Private request, result, stderr, and non-verify stdout files retain 2 MiB each. Verify stdout is now `max(2 MiB, 128 bytes × recipe-derived expected findings)`, and capacity preflight uses that same derived size with independent fragment rounding. The 128-byte coefficient rounds the observed 84-byte synthetic finding record upward while preserving a recipe-count source of truth; it does not reclassify or accept the incomplete attempt.
 
 Revision 0.46 keeps the build backend fixed but moves the exact pin from the committed requirement to a build constraint supplied by the harness. The committed requirement may be a range as long as it admits the qualified version.
+
+#### My Comments
+
+(none yet — owner block, agent does not edit)
+
+### RQ-042 — a leading `---` pair stays strict until the rollout's first pass
+
+**Resolved:** 2026-12-24 (for now) **Source question:** OQ-042 **Decision owner:** owner **Canonical references:** spec FR-016 and §21 OQ-042 (Status: Open for the remaining fork); `adr-0011-frontmatter-optional-minimal-split`.
+
+A Markdown document that starts with a `---` line and has a later `---` or `...` line has a frontmatter block. If the text between them is not a YAML mapping, `verify` reports "frontmatter is not a YAML mapping", also when the document is ordinary text that starts with a horizontal rule. This is the existing behavior. A damaged block that docmend wrote itself therefore never passes silently.
+
+The rule holds until the rollout's first read-only pass has shown how many real documents it affects. [OQ-042](open-questions.md#oq-042--a-leading-----pair-whose-content-is-not-a-yaml-mapping) keeps that remaining question open.
+
+#### My Comments
+
+(none yet — owner block, agent does not edit)
+
+### RQ-043 — memory limits may fail a run on any host
+
+**Resolved:** 2026-12-24 **Source question:** OQ-043 **Decision owner:** owner **Canonical references:** spec §17.2 and §21 OQ-043 (Status: Resolved); RQ-040 and RQ-041.
+
+A scheduled or release qualification run is `failed` when it exceeds the memory limits, also when its host does not match the reference environment. The limits are evaluated on every host, and `threshold-exceeded` outranks `reference-mismatch`. This is the existing behavior; it keeps the weekly hosted run as a warning of a large memory regression that nobody has to look for.
+
+The rejected alternative was to skip the evaluation on a mismatch. A hosted run would then always end as `diagnostic`, whatever its memory use. A run within the limits on a host that differs is still `diagnostic`, never `passing`. The hosted run of 2026-12-24 stayed within the limits with a peak of 2,071 MiB.
+
+The question came from the 2026-07-19 project review, which called it OQ-2.
 
 #### My Comments
 

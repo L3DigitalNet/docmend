@@ -7,7 +7,7 @@
   - _open question_ (`OQ-###`) is a decision still to be made — the primary unit of this document.
   - _resolved question_ (`RQ-###`, already settled) lives in the companion file [`resolved-questions.md`](resolved-questions.md).
 - **Priority scale:** open questions carry a `P0 blocker` / `P1 near-blocker` / `P2 decision` label; the gap-analysis-sourced ones also carry a High / Medium / Low gap-analysis priority. The full ranked register with downstream-impact analysis lives in [`gap-analysis.md`](reviews/gap-analysis.md).
-- **Status:** OQ-001..041 are settled — see [`resolved-questions.md`](resolved-questions.md), RQ-001..041. **Open: OQ-042 and OQ-043.**
+- **Status:** OQ-001..041 and OQ-043 are settled — see [`resolved-questions.md`](resolved-questions.md), RQ-001..041 and RQ-043. OQ-042 is settled for now by RQ-042. **Open: the rest of OQ-042.**
 
 ## Table of Contents
 
@@ -16,48 +16,29 @@
   - [Table of Contents](#table-of-contents)
   - [Open questions](#open-questions)
     - [OQ-042 — A leading `---` pair whose content is not a YAML mapping](#oq-042--a-leading-----pair-whose-content-is-not-a-yaml-mapping)
-    - [OQ-043 — Memory limits on a run whose host differs from the reference](#oq-043--memory-limits-on-a-run-whose-host-differs-from-the-reference)
   - [How to maintain this document](#how-to-maintain-this-document)
 
 ## Open questions
 
-OQ-001..041 are settled; see [`resolved-questions.md`](resolved-questions.md), RQ-001..041. New decisions are added here as OQ-### per the rules below.
+OQ-001..041 and OQ-043 are settled; see [`resolved-questions.md`](resolved-questions.md), RQ-001..041 and RQ-043. New decisions are added here as OQ-### per the rules below.
 
-Both questions below come from the 2026-07-19 project review, which called them OQ-1 and OQ-2. That report left the tree on 2026-08-02; read it with `git show 457a1fa^:docs/fable-review/2026-07-19-docmend-review.md`.
+OQ-042 comes from the 2026-07-19 project review, which called it OQ-1. That report left the tree on 2026-08-02; read it with `git show 457a1fa^:docs/fable-review/2026-07-19-docmend-review.md`.
 
 ### OQ-042 — A leading `---` pair whose content is not a YAML mapping
 
 **Priority:** P2 decision  
 **Owner:** owner  
-**Needed by:** the staged real-library rollout  
-**Spec references:** `docs/specs/docmend.md` FR-016, §21 OQ-042; `adr-0011-frontmatter-optional-minimal-split`
+**Needed by:** the end of the rollout's first read-only pass  
+**Spec references:** `docs/specs/docmend.md` FR-016, §21 OQ-042; `adr-0011-frontmatter-optional-minimal-split`; RQ-042
 
-What should `verify` do with a Markdown document that starts with a `---` line and has a later `---` or `...` line, when the text between them is not a YAML mapping?
-
-#### Agent notes
-
-- **Today (strict):** `extract_frontmatter` treats the pair as a frontmatter block, and `verify` reports "frontmatter is not a YAML mapping". Ordinary text that starts with a horizontal rule is flagged too.
-- **Alternative (lenient):** treat such a block as "no frontmatter", which adr-0011 allows. That removes the false findings, but a damaged frontmatter block that docmend wrote itself would then pass silently.
-- **Recommendation:** keep the strict rule until the read-only first step of the rollout shows how many documents start with `---`. Decide on that count.
-- Either outcome needs a test fixture; the lenient one also needs an adr-0011 amendment.
-
-#### My Comments
-
-### OQ-043 — Memory limits on a run whose host differs from the reference
-
-**Priority:** P2 decision  
-**Owner:** owner  
-**Needed by:** no deadline  
-**Spec references:** `docs/specs/docmend.md` §17.2, §21 OQ-043; RQ-040
-
-May a scale qualification run be marked `failed` for exceeding the memory limits when its host does not match the reference environment?
+RQ-042 keeps the strict rule for now: `verify` reports a leading `---` pair whose content is not a YAML mapping. Should that rule stay once the rollout's first read-only pass has shown how many documents it affects?
 
 #### Agent notes
 
-- **Today:** yes. The limits are still evaluated for the scheduled and release tiers, and `threshold-exceeded` outranks `reference-mismatch`, so the run becomes `failed` instead of `diagnostic`.
-- **Alternative:** skip the evaluation on a mismatch. A diagnostic run then stays diagnostic, but a large memory regression no longer turns the weekly hosted run red.
-- **Evidence:** the hosted run of 2026-12-24 stayed within the limits (2,071 MiB peak), so the weekly lane is green under both answers.
-- **Recommendation:** keep today's behavior, because it warns of a large memory regression without anyone looking. Pin it with a test.
+- **Strict (in force):** ordinary text that starts with a horizontal rule is reported too.
+- **Lenient:** treat such a block as "no frontmatter", which adr-0011 allows. That removes the false findings, but a damaged frontmatter block that docmend wrote itself would then pass silently.
+- **What decides it:** the number of real documents that the strict rule reports although they carry no frontmatter.
+- The lenient rule needs an adr-0011 amendment and a changed test; the strict one is already pinned by a test.
 
 #### My Comments
 
