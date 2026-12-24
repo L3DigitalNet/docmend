@@ -9,7 +9,7 @@
 - ADR-0024 establishes a neutral Go tooling lane alongside Python; it does not authorize a migration or language preference.
 - ADR-0023 supersedes ADR-0001 and adopts Markdown Frontmatter validation for ADR metadata only.
 - Product-output and Project Spec frontmatter remain under their independent schemas.
-- The current `main` baseline is 1,761 passing tests with no skips on a non-root runner (four permission-bit tests skip only when run as root), 89% branch coverage, and no known dependency vulnerabilities.
+- The current `main` baseline is 1,761 passing tests with no skips on a non-root runner (four permission-bit tests skip only when run as root), 90% branch coverage, and no known dependency vulnerabilities.
 - Review at `834f075` covered all 40 `src/` Python files: 8 actionable, 7 retained, and 3 manual. All 8 actionable findings (S-001..S-008) were applied and shipped in v2.0.2. The report is only in Git history, before `15306f1`.
 - The repository workflow is `dev` to pull request to protected `main`; releases are signed `vX.Y.Z` tags with sdist and wheel artifacts. The v2.0.0 safety-core release ships all four remediation plans.
 - Safety-core Plans A-D are implemented: output/backup ownership and artifact guards (DMR-01/02); manifest/report 2.0 lineage, journaled recovery, and shared lifecycle adjudication (DMR-03/04); descriptor-bound commit authority and action-time overwrite preservation (DMR-06/07); and plan-aware verification with complete false-clean findings, guarded verify reports, and same-root read locking (DMR-05).
