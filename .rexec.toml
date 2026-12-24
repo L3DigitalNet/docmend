@@ -30,6 +30,12 @@ go = "1.26.5"
 # docmend's packages between two commands (2026-12-24).
 UV_PROJECT_ENVIRONMENT = "{remote_state}/python-env"
 
+[sync]
+
+# Local working files that Git ignores. One old test file in there has no read
+# permission, and rsync fails the whole synchronization on it (exit 23).
+exclude = [".scratch/"]
+
 [provision.debian]
 
 # The full effective v0.1.3 Debian package list, in effective order: the
