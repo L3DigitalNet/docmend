@@ -487,24 +487,21 @@
 														]
 													}
 												},
-												"capacity_margin_met": { "const": true },
-												"ram_requirement_met": { "const": true }
+												"capacity_margin_met": { "const": true }
 											},
-											"required": [
-												"filesystems",
-												"capacity_margin_met",
-												"ram_requirement_met"
-											]
+											"required": ["filesystems", "capacity_margin_met"]
 										},
 										{
 											"not": {
 												"properties": {
 													"reference_environment_match": { "const": true },
-													"binding_filesystem": { "const": true }
+													"binding_filesystem": { "const": true },
+													"ram_requirement_met": { "const": true }
 												},
 												"required": [
 													"reference_environment_match",
-													"binding_filesystem"
+													"binding_filesystem",
+													"ram_requirement_met"
 												]
 											}
 										}

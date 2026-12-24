@@ -30,9 +30,9 @@ uv run python scripts/qualify_scale.py --capture-reference \
   --output "$tmp/reference-environment.json"
 ```
 
-Capture records only the strict public reference model: Linux architecture and CPU label, logical CPU count, RAM, storage and filesystem classes, approved mount flags, and Python and kernel versions. The qualification snapshots and hashes those immutable bytes before evidence begins. Comparison is exact except that mount-flag order is immaterial and `ram_bytes` may differ by at most one current Linux base page because `MemTotal` reports usable rather than immutable installed RAM; wider RAM deltas remain mismatches, and the observed host must independently satisfy the 16 GiB minimum.
+Capture records only the strict public reference model: Linux architecture and CPU label, logical CPU count, RAM, storage and filesystem classes, approved mount flags, and Python and kernel versions. The qualification snapshots and hashes those immutable bytes before evidence begins. Comparison is exact except that mount-flag order is immaterial and `ram_bytes` may differ by at most one current Linux base page because `MemTotal` reports usable rather than immutable installed RAM; wider RAM deltas remain mismatches, and the observed host must independently satisfy the 16 GiB minimum for binding evidence.
 
-If the observed host differs from the reference, the pipeline still runs for diagnostic value. A binding request then publishes `diagnostic` evidence and exits nonzero; an explicitly diagnostic request exits zero when otherwise correct.
+If the observed host differs from the reference, the pipeline still runs for diagnostic value. A binding request then publishes `diagnostic` evidence and exits nonzero; an explicitly diagnostic request exits zero when otherwise correct. A host below the 16 GiB minimum can only run explicit diagnostics: the evidence records `ram_requirement_met: false` with reason `reference-mismatch`, while a binding request stops as `capacity-insufficient`. Missing disk capacity stops both.
 
 ## Run qualification
 
@@ -47,7 +47,7 @@ uv run python scripts/qualify_scale.py --tier pilot --diagnostic --count 40 \
 
 Binding counts are fixed: `pilot` and `scheduled` use 100,000 files, and `release` uses 1,000,000 files. `scheduled` and `release` require the executable threshold baseline with `--thresholds`; `pilot` forbids it. Only a `pilot --diagnostic` run may override `--count`. A scheduled or release diagnostic may redundantly spell its fixed tier count, but cannot change it because its thresholds are defined only at that count. Diagnostic evidence cannot use `--accept-to`.
 
-All workspaces and ordinary evidence outputs must be absent and outside the checkout. `--accept-to`, when supplied for a binding run, must name an existing real directory. Input or destination refusal before candidate, reference, and lock provenance is fixed exits `2` without evidence. After that boundary, the orchestrator preserves the validated execution prefix, publishes evidence when possible, and exits `1` for failed or incomplete qualification.
+All workspaces and ordinary evidence outputs must be absent and outside the checkout. `--accept-to`, when supplied for a binding run, must name an existing real directory. Input or destination refusal before candidate, reference, and lock provenance is fixed exits `2` without evidence. After that boundary, the orchestrator preserves the validated execution prefix, publishes evidence when possible, and exits `1` for failed or incomplete qualification. Every nonzero qualification exit prints its reason to stderr.
 
 ## Status and reason semantics
 

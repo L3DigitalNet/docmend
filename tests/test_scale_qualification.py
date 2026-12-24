@@ -1387,6 +1387,52 @@ def test_real_execution_seam__insufficient_preflight_capacity_stops_before_mater
     assert not result.stages
 
 
+class LowRamRuntime(FakeCandidateRuntime):
+    """A host with enough disk but less RAM than binding evidence requires."""
+
+    def preflight(
+        self,
+        paths: QualificationWorkspacePaths,
+        summary: ScaleCorpusSummary,
+        reference: ReferenceEnvironment,
+    ) -> PreflightEvidence:
+        met = super().preflight(paths, summary, reference)
+        return PreflightEvidence.model_validate(
+            met.model_dump()
+            | {"reference_environment_match": False, "ram_requirement_met": False, "passed": False}
+        )
+
+
+def test_real_execution_seam__diagnostic_run_records_low_ram_and_continues(
+    invocation_paths: dict[str, Path],
+) -> None:
+    result = _execute_real_seam(
+        _request(invocation_paths, diagnostic=True),
+        FakeServices().source,
+        FakeBuilder(),
+        LowRamRuntime(),
+    )
+
+    assert result.reasons == ("reference-mismatch",)
+    assert result.preflight is not None
+    assert not result.preflight.ram_requirement_met
+    assert len(result.stages) == 4
+
+
+def test_real_execution_seam__binding_run_still_stops_on_low_ram(
+    invocation_paths: dict[str, Path],
+) -> None:
+    result = _execute_real_seam(
+        _request(invocation_paths, diagnostic=False),
+        FakeServices().source,
+        FakeBuilder(),
+        LowRamRuntime(),
+    )
+
+    assert result.reasons == ("capacity-insufficient",)
+    assert not result.stages
+
+
 @pytest.mark.parametrize(
     ("failure", "stage", "reason"),
     [
@@ -1969,6 +2015,36 @@ def test_main__input_refusal_returns_two_without_evidence(tmp_path: Path) -> Non
     assert not evidence.exists()
 
 
+def test_main__input_refusal_states_its_reason(capsys: pytest.CaptureFixture[str]) -> None:
+    assert main(["--tier", "scheduled"]) == 2
+
+    assert "qualification requires --workspace" in capsys.readouterr().err
+
+
+def test_main__unsuccessful_qualification_states_status_and_reason(
+    invocation_paths: dict[str, Path],
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    services = FakeServices()
+    services.reference_matches = False
+    request = _request(invocation_paths, diagnostic=False)
+    outcome = qualify(request, services=services)
+
+    def fake_parse(argv: Sequence[str] | None) -> QualificationRequest:
+        del argv
+        return request
+
+    def fake_qualify(_request: QualificationRequest) -> QualificationOutcome:
+        return outcome
+
+    monkeypatch.setattr("docmend.scale_qualification.parse_args", fake_parse)
+    monkeypatch.setattr("docmend.scale_qualification.qualify", fake_qualify)
+
+    assert main([]) == 1
+    assert "diagnostic: reference-mismatch" in capsys.readouterr().err
+
+
 def test_qualify__evidence_construction_failure_is_harness_error_not_input_error(
     invocation_paths: dict[str, Path],
     monkeypatch: pytest.MonkeyPatch,
@@ -1995,6 +2071,7 @@ def test_qualify__evidence_construction_failure_is_harness_error_not_input_error
 def test_main__evidence_construction_failure_returns_one(
     invocation_paths: dict[str, Path],
     monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
 ) -> None:
     # F-015: main maps the harness error to exit 1, distinct from the exit-2
     # input-error path a plain ValueError would otherwise take.
@@ -2011,6 +2088,7 @@ def test_main__evidence_construction_failure_returns_one(
     monkeypatch.setattr("docmend.scale_qualification.qualify", raise_harness)
 
     assert main([]) == 1
+    assert "synthetic verdict-construction failure" in capsys.readouterr().err
 
 
 def test_capture_reference__publishes_once_from_absent_private_workspace(

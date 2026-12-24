@@ -28,6 +28,7 @@ from typing import Literal, Protocol, cast
 QUALIFICATION_UV_VERSION = "0.11.6"
 _BUILD_BACKEND = "uv_build"
 _BUILD_REQUIREMENT = f"{_BUILD_BACKEND}=={QUALIFICATION_UV_VERSION}"
+_BUILD_CLAUSE = re.compile(r"(==|>=|<)([0-9]+(?:\.[0-9]+)*)")
 _UV_VERSION = re.compile(r"^uv ([0-9]+(?:\.[0-9]+){2})(?:[ \n]|$)")
 type BuildFailureKind = Literal["build", "install", "provenance"]
 
@@ -584,6 +585,45 @@ def _frontend_version(commands: CommandService, repository: Path) -> str:
     return matched.group(1)
 
 
+def _release(version: str) -> tuple[int, ...]:
+    """Order plain numeric releases as PEP 440 does, where 0.11 equals 0.11.0."""
+
+    parts = [int(part) for part in version.split(".")]
+    while parts and parts[-1] == 0:
+        parts.pop()
+    return tuple(parts)
+
+
+def _admits_qualification_backend(requirement: object) -> bool:
+    """Whether one committed requirement can resolve to the qualified backend.
+
+    The Project Standards control plane owns the declared range, so an exact pin
+    cannot live in pyproject.toml; the build constraint in prepare_candidate
+    supplies it instead. Only plain ``==``, ``>=``, and ``<`` clauses are
+    understood, because the installed wheel must import this module and
+    ``packaging`` is not a runtime dependency. Anything else fails closed.
+    """
+
+    if type(requirement) is not str or not requirement.startswith(_BUILD_BACKEND):
+        return False
+    clauses = requirement.removeprefix(_BUILD_BACKEND).replace(" ", "").split(",")
+    pinned = _release(QUALIFICATION_UV_VERSION)
+    for clause in clauses:
+        matched = _BUILD_CLAUSE.fullmatch(clause)
+        if matched is None:
+            return False
+        operator, bound = matched.group(1), _release(matched.group(2))
+        if operator == "==":
+            admitted = pinned == bound
+        elif operator == ">=":
+            admitted = pinned >= bound
+        else:
+            admitted = pinned < bound
+        if not admitted:
+            return False
+    return True
+
+
 def _project_contract(pyproject_bytes: bytes) -> tuple[str, str, str, str]:
     try:
         document = tomllib.loads(pyproject_bytes.decode("utf-8"))
@@ -603,9 +643,12 @@ def _project_contract(pyproject_bytes: bytes) -> tuple[str, str, str, str]:
         raise BuildContractError("candidate package must be docmend with a static version")
     if backend != _BUILD_BACKEND:
         raise BuildContractError(f"candidate build backend must be {_BUILD_BACKEND}")
-    if requirements != [_BUILD_REQUIREMENT]:
+    if type(requirements) is not list:
+        raise BuildContractError("candidate build requirements must be a list")
+    declared = cast("list[object]", requirements)
+    if len(declared) != 1 or not _admits_qualification_backend(declared[0]):
         raise BuildContractError(
-            f"candidate build requirements must contain exactly {_BUILD_REQUIREMENT}"
+            f"candidate build requirements must be one range that admits {_BUILD_REQUIREMENT}"
         )
     return (
         cast("str", name),
@@ -1093,23 +1136,32 @@ def prepare_candidate(
 
         wheel_directory = workspace / "wheel"
         _new_directory(wheel_directory)
-        _run(
-            commands,
-            (
-                "uv",
-                "--no-config",
-                "build",
-                "--wheel",
-                "--no-sources",
-                "--force-pep517",
-                "--out-dir",
-                str(wheel_directory),
-                str(snapshot),
-            ),
-            cwd=workspace,
-            kind="candidate wheel build",
-            private_home=private_home,
-        )
+        # The committed range may admit newer backends; without this constraint uv
+        # would build with the latest one while the evidence records the pin.
+        with _sealed_input(
+            f"{_BUILD_REQUIREMENT}\n".encode("ascii"),
+            name="docmend-build-constraints",
+        ) as (build_constraints, build_constraints_fd):
+            _run(
+                commands,
+                (
+                    "uv",
+                    "--no-config",
+                    "build",
+                    "--wheel",
+                    "--no-sources",
+                    "--force-pep517",
+                    "--build-constraints",
+                    str(build_constraints),
+                    "--out-dir",
+                    str(wheel_directory),
+                    str(snapshot),
+                ),
+                cwd=workspace,
+                kind="candidate wheel build",
+                private_home=private_home,
+                pass_fds=(build_constraints_fd,),
+            )
         recheck_candidate_source(source, commands=commands)
         wheel, wheel_snapshot = _one_wheel(wheel_directory)
         _validate_wheel_metadata(

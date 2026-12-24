@@ -401,6 +401,8 @@ Capacity rounds each file's logical size to its destination fragment size before
 
 One mountinfo snapshot governs a preflight. Reference comparison is exact except mount-flag order and `ram_bytes`: an absolute RAM delta of at most one current Linux base page remains the same reference class because `MemTotal` reports usable RAM after kernel reservations rather than immutable installed capacity. Wider RAM deltas are mismatches. Binding separately requires the observed environment to provide at least 16 GiB RAM, plus Linux, local SSD, eligible ext4/XFS/Btrfs storage, passing capacity, and zero child swap. Only finite value-free field-6 mount flags may be public; superblock options remain private and non-classifying. Unavailable binding child-swap telemetry makes qualification incomplete, while global swap counters remain diagnostic only.
 
+Revision 0.46 limits the RAM minimum to binding runs. An explicitly diagnostic run on a smaller host records the unmet minimum, continues, and reports `reference-mismatch`; disk capacity still stops every run.
+
 #### My Comments
 
 (none yet — owner block, agent does not edit)
@@ -426,6 +428,8 @@ Scale-evidence 3.0, threshold 2.0, phase-truthful partial evidence, finite outco
 Reference storage classification is derived conservatively; cache class is warm. The named preflight coefficients plus exact 25% margin remain accepted because the pilot did not exceed them; they may be raised only by later approved change control and never lowered automatically. Release runtime is monotonic from scan dispatch through the final validated result, with 43,200 seconds passing and any greater value failing. Evidence and acceptance publication are deterministic, identical-byte, and no-clobber. Invalid pre-provenance inputs exit 2 without evidence; post-provenance passing or successful explicit diagnostics exit 0; failed, incomplete, or reference-mismatched binding requests exit 1 after evidence publication where possible.
 
 Revision 0.43 amends the private-output coefficient after the first clean-HEAD 1M attempt completed every stage but produced 2,100,046 bytes of deterministic verify stdout, 2,894 bytes above the fixed 2 MiB ceiling. Private request, result, stderr, and non-verify stdout files retain 2 MiB each. Verify stdout is now `max(2 MiB, 128 bytes × recipe-derived expected findings)`, and capacity preflight uses that same derived size with independent fragment rounding. The 128-byte coefficient rounds the observed 84-byte synthetic finding record upward while preserving a recipe-count source of truth; it does not reclassify or accept the incomplete attempt.
+
+Revision 0.46 keeps the build backend fixed but moves the exact pin from the committed requirement to a build constraint supplied by the harness. The committed requirement may be a range as long as it admits the qualified version.
 
 #### My Comments
 
