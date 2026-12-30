@@ -10,9 +10,8 @@ Use this checklist for periodic cleanup passes and before declaring a broad repo
 
 ## Standards And Tooling
 
-- [ ] Run the Markdown fix pass after Markdown, JSON, JSONC, or YAML edits: `npx prettier --write .` and `npx markdownlint-cli2 --fix "**/*.md"`.
-- [ ] Run the Markdown check contract before claiming Markdown/doc work complete: `npx prettier --check .` and `npx markdownlint-cli2 "**/*.md"`.
-- [ ] Run the Python verification gate after Python edits: `uv run ruff format --check .`, `uv run ruff check .`, `uv run basedpyright`, `uv run coverage run -m pytest`, `uv run coverage report`, and `uv run pip-audit`.
+- [ ] After Markdown, JSON, JSONC, or YAML edits, run `node .standards/packages/markdown-tooling/check.mjs` before claiming the work complete. `--fix` applies Prettier; fix markdownlint findings by hand.
+- [ ] After Python edits, run `uv run python scripts/check.py`; `--fix` applies the Ruff fixes. The script runs Ruff on `src/` and `tests/` only, but CI covers the whole repository, so also run `uv run ruff format --check .` and `uv run ruff check .` after changing `scripts/` or `conftest.py`.
 - [ ] Validate the project spec after spec edits: `project-standards spec validate` (V5 unified authority — the installed tool reads `.standards/`; `--config .project-standards.yml` is rejected).
 - [ ] Run `uv run python scripts/fix_spec_toc.py` before spec validation if an editor regenerated the spec table of contents.
 
