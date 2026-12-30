@@ -26,16 +26,15 @@ Long-lived pattern library for docmend — "how we do things here." Check this b
 
 ```bash
 # fix pass (run first)
-uv run ruff format .
-uv run ruff check . --fix
+uv run python scripts/check.py --fix
 
-# verification gate (must all pass before claiming done)
+# verification gate (must pass before claiming done)
+uv run python scripts/check.py
+
+# The script runs Ruff on src/ and tests/ only, but CI covers the whole
+# repository. After changing scripts/ or conftest.py, also run:
 uv run ruff format --check .
 uv run ruff check .
-uv run basedpyright
-uv run coverage run -m pytest
-uv run coverage report
-uv run pip-audit
 ```
 
 **Why:** one locked, agent-designated tool per concern (format/lint/type/test/audit) keeps the gate deterministic and avoids competing formatters producing conflicting diffs.
@@ -53,13 +52,11 @@ uv run pip-audit
 **Code:**
 
 ```bash
-# fix pass
-npx prettier --write .
-npx markdownlint-cli2 --fix "**/*.md"
+# fix pass (Prettier only; fix markdownlint findings by hand)
+node .standards/packages/markdown-tooling/check.mjs --fix
 
-# check contract (must both pass before claiming done)
-npx prettier --check .
-npx markdownlint-cli2 "**/*.md"
+# check contract (must pass before claiming done)
+node .standards/packages/markdown-tooling/check.mjs
 ```
 
 **Why:** CI enforces markdownlint (`lint-markdown.yml`) but _not_ Prettier — Prettier is a local/pre-commit nicety. A Prettier miss won't fail CI; a markdownlint miss will. Keep both clean anyway. The `.prettierignore` excludes `tests/fixtures/weird_documents/` because those fixtures are byte-exact test data whose whitespace and line endings must never be reformatted.

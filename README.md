@@ -89,10 +89,10 @@ Runbooks: [restore from a manifest](docs/runbooks/restore-from-manifest.md) · [
 
 ```bash
 uv sync --locked --all-groups
+uv run python scripts/check.py
+
+# CI also runs Ruff on the files outside src/ and tests/.
 uv run ruff format --check . && uv run ruff check .
-uv run basedpyright
-uv run coverage run -m pytest && uv run coverage report
-uv run pip-audit
 
 # Go gate. Install pinned repository-local tools once per checkout.
 make go-tools
